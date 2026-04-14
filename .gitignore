@@ -1,0 +1,21 @@
+# Build artifacts
+build/
+out
+output/
+output_*/
+
+# COMSOL source binaries and lock files
+*.mph
+*.mph.lock
+ComsolMultiphysicsFile/*.mph
+ComsolMultiphysicsFile/*.mph.lock
+
+# Large field/mesh datasets (keep external)
+input/field/
+input/mesh/
+input——/
+
+# IDE and Python cache
+.vscode/
+__pycache__/
+*.pyc

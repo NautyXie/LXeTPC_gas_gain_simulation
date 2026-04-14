@@ -1,92 +1,115 @@
-# GasGainSimulation
+# LXeTPC Gas Gain / Electroluminescence Simulation
 
-MC simulation to predict photon yield using GarField++.
+## 1) 项目简介 | Project Summary
 
-## Getting started
+本项目用于模拟 LXeTPC 中电子从液氙 (LXe) 漂移到液面、再进入气氙 (GXe) 产生电致发光 (EL) 的全过程。流程由三部分组成：
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+1. COMSOL 参数化扫描生成网格与电场输入。
+2. Garfield++ 在给定场图下模拟电子输运与碰撞过程。
+3. Jupyter Notebook (Python) 对轨迹与光子统计进行分析。
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+This project simulates the full EL workflow in a LXeTPC:
 
-## Add your files
+1. COMSOL parameter scans generate mesh and electric field maps.
+2. Garfield++ simulates electron transport/collisions with those maps.
+3. Jupyter/Python notebooks perform statistical analysis on trajectories and EL observables.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+---
 
+## 2) 当前仿真链路 | Current Simulation Chain
+
+### Step A: 输入场图 | Input field maps
+
+- Mesh: `input/mesh/mesh_hL_<height>.mphtxt`
+- Field: `input/field/field_hL_<height>.txt`
+- Dielectrics: `input/dielectrics_l.dat`, `input/dielectrics_g.dat`
+
+### Step B: Garfield++ 仿真 | Garfield++ transport
+
+- 程序入口: `main.cpp`
+- 物理流程实现: `include/gassim.hh`
+- 每个高度点会进行若干事件模拟，分别输出：
+	- `output/LXe_track/track_<height>_<event>.dat`
+	- `output/GXe_track/track_<height>_<event>.dat`
+
+### Step C: 统计分析 | Statistical analysis
+
+- Notebook: `analysis1.ipynb`, `analysis2.ipynb`
+- 指标包括：液面到达位置分布、EL 光子数分布、时间分布等。
+
+---
+
+## 3) 快速开始 | Quick Start
+
+### 3.1 构建 | Build
+
+```bash
+cmake -S . -B build
+cmake --build build -j
 ```
-cd existing_repo
-git remote add origin http://166.111.26.64:9090/xlf/gasgainsimulation.git
-git branch -M main
-git push -uf origin main
+
+### 3.2 运行前检查 | Preflight check
+
+```bash
+python run.py --check-only
 ```
 
-## Integrate with your tools
+### 3.3 小规模试跑 | Small test run
 
-- [ ] [Set up project integrations](http://166.111.26.64:9090/xlf/gasgainsimulation/-/settings/integrations)
+```bash
+python run.py \
+	--height-min 0 --height-max 0 --height-step 1 \
+	--events 1000 --max-workers 1
+```
 
-## Collaborate with your team
+### 3.4 全扫描运行 | Full scan
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+```bash
+python run.py --height-min -10 --height-max 50 --height-step 1
+```
 
-## Test and Deploy
+运行摘要会写入 `logs/run_summary_<timestamp>.json`。
 
-Use the built-in continuous integration in GitLab.
+---
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## 4) 目录总览 | Directory Overview
 
-***
+```text
+.
+├── main.cpp                     # C++ entry
+├── include/gassim.hh            # Garfield++ simulation logic
+├── run.py                       # Scheduler and batch launcher
+├── input/                       # COMSOL-exported mesh/field + dielectric files
+├── analysis1.ipynb              # Early analysis notebook
+├── analysis2.ipynb              # Main analysis notebook
+├── ComsolMultiphysicsFile/      # COMSOL .mph sources
+├── docs/                        # Detailed bilingual documentation
+└── build/                       # CMake build artifacts
+```
 
-# Editing this README
+---
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!).  Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 5) 详细文档 | Detailed Docs
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+- `docs/01_architecture_cn_en.md`: 架构与执行流程
+- `docs/02_data_contract_cn_en.md`: 输入输出数据契约
+- `docs/03_scheduler_usage_cn_en.md`: 调度脚本与运行策略
+- `docs/04_analysis_workflow_cn_en.md`: Notebook 分析流程
+- `docs/05_directory_and_migration_cn_en.md`: 目录规范与迁移建议
+- `docs/06_validation_checklist_cn_en.md`: 验证与排查清单
 
-## Name
-Choose a self-explaining name for your project.
+---
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## 6) 本轮已完成更新 | Updates in this iteration
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+1. 重构 `run.py`：支持可配置并发、预检查、失败重试、JSON 摘要。
+2. 改进 `main.cpp`：支持事件数与输出根目录参数，自动创建输出目录。
+3. 修正 `CMakeLists.txt`：设置 C++17，修正 ALGLIB 源文件路径。
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## 7) 下一步计划 | Next Steps
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+1. 输出格式升级为 HDF5，并定义统一 schema。
+2. Notebook 读取统一到新数据接口。
+3. 清理重复输入目录并引入 manifest 完整性检查。
